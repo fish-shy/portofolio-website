@@ -18,7 +18,8 @@ function usePrefersReducedMotion() {
   return reduced;
 }
 
-/* Leans toward the cursor, and eases back and down as the hero scrolls away.
+/* Leans toward the cursor and turns as the pinned hero scrolls. The zoom on scroll is
+   done by the hero itself, so the group keeps its size here.
    Listens on window because the canvas ignores pointer events. */
 function Rig({ children, still }: { children: ReactNode; still: boolean }) {
   const group = useRef<THREE.Group>(null);
@@ -36,10 +37,9 @@ function Rig({ children, still }: { children: ReactNode; still: boolean }) {
   useFrame((_, delta) => {
     if (!group.current || still) return;
     const g = group.current;
-    const scrolled = Math.min(window.scrollY / window.innerHeight, 1);
-    g.rotation.y = THREE.MathUtils.damp(g.rotation.y, pointer.current.x * 0.35, 3, delta);
-    g.rotation.x = THREE.MathUtils.damp(g.rotation.x, pointer.current.y * 0.18 + scrolled * 0.35, 3, delta);
-    g.scale.setScalar(THREE.MathUtils.damp(g.scale.x, 1 - scrolled * 0.2, 4, delta));
+    const scrolled = Math.min(window.scrollY / (window.innerHeight * 2), 1);
+    g.rotation.y = THREE.MathUtils.damp(g.rotation.y, pointer.current.x * 0.35 + scrolled * 0.9, 3, delta);
+    g.rotation.x = THREE.MathUtils.damp(g.rotation.x, pointer.current.y * 0.18 + scrolled * 0.25, 3, delta);
   });
 
   return <group ref={group}>{children}</group>;

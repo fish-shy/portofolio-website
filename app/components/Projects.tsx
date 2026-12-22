@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRef } from "react";
-import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "framer-motion";
 import MotionWrapper from "./MotionWrapper";
 import SectionIntro from "./SectionIntro";
 
@@ -127,84 +127,185 @@ function noLinkNote(project: Project) {
   return project.isPrivate ? "Private project, no public link" : "Private project, no public link";
 }
 
-function ProjectLink({ project }: { project: Project }) {
+/** Each project gets its own colour world, taken from its own product, like a keynote slide. */
+type World = { bg: string; ink: string; muted: string; accent: string; line: string; dark: boolean };
+
+const worlds: Record<string, World> = {
+  CreativeChain: { bg: "#050812", ink: "#f4f7ff", muted: "#a9b3cc", accent: "#24d1ff", line: "rgba(255,255,255,0.16)", dark: true },
+  "Village Budget Monitoring System": { bg: "#f3efe4", ink: "#1f2a22", muted: "#5b6358", accent: "#2f7d4f", line: "rgba(31,42,34,0.16)", dark: false },
+  CLINICALgo: { bg: "#e6f3f8", ink: "#0b2a3a", muted: "#4a6472", accent: "#0a7fa3", line: "rgba(11,42,58,0.16)", dark: false },
+  SmartCal: { bg: "#1c1209", ink: "#fff4e8", muted: "#d3bfa8", accent: "#ff8a3d", line: "rgba(255,244,232,0.16)", dark: true },
+};
+
+const slides: ShowcaseProject[] = [flagship, ...featured];
+
+function SlideLink({ project, world }: { project: Project; world: World }) {
   if (project.link) {
     return (
       <a
         href={project.link}
         target="_blank"
         rel="noopener noreferrer"
-        className="press inline-flex min-h-11 items-center text-[17px] font-medium text-accent hover:underline underline-offset-4"
+        style={{ background: world.accent, color: world.dark ? world.bg : "#ffffff" }}
+        className="press inline-flex min-h-11 items-center rounded-full px-5 text-[15px] font-semibold hover:opacity-90"
       >
         Visit {project.title}
-        {/* The arrow marks the only links that leave this site. */}
-        <span aria-hidden="true" className="ml-1">
+        <span aria-hidden="true" className="ml-1.5">
           &#8599;
         </span>
         <span className="sr-only"> (opens in a new tab)</span>
       </a>
     );
   }
-  return <p className="inline-flex min-h-11 items-center text-[15px] text-muted">{noLinkNote(project)}</p>;
+  return (
+    <p style={{ color: world.muted }} className="inline-flex min-h-11 items-center text-[14px]">
+      {noLinkNote(project)}
+    </p>
+  );
 }
 
-/** The flagship screenshot settles from 94% to full size as it scrolls into view. */
-function FlagshipShot({ shot }: { shot: Screenshot }) {
+function Slide({ project, index, total }: { project: ShowcaseProject; index: number; total: number }) {
+  const w = worlds[project.title];
+  return (
+    <article
+      aria-labelledby={`slide-${index}`}
+      style={{ background: w.bg, color: w.ink }}
+      className="relative flex h-[100svh] w-screen shrink-0 items-center overflow-hidden"
+    >
+      {/* A soft pool of the project's own accent light behind the screenshot. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-[20vw] top-1/2 h-[90vh] w-[90vh] -translate-y-1/2 rounded-full opacity-40 blur-3xl"
+        style={{ background: `radial-gradient(closest-side, ${w.accent}, transparent)` }}
+      />
+      <div className="relative mx-auto grid w-full max-w-7xl gap-6 px-5 pt-16 sm:px-8 lg:grid-cols-12 lg:items-center lg:gap-12 lg:pt-0">
+        <div className="lg:col-span-5">
+          <p style={{ color: w.muted }} className="text-[13px] font-semibold tabular-nums">
+            {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
+          </p>
+          {project.context && (
+            <p style={{ color: w.accent }} className="mt-3 text-[14px] font-semibold md:text-[15px]">
+              {project.context}
+            </p>
+          )}
+          <h3
+            id={`slide-${index}`}
+            className="mt-2 font-display text-[clamp(2.1rem,5.4vw,4.5rem)] font-bold leading-[0.98] tracking-[-0.035em] text-balance"
+          >
+            {project.title}
+            <span style={{ color: w.accent }}>.</span>
+          </h3>
+          <p style={{ color: w.muted }} className="mt-4 max-w-xl text-[15px] leading-relaxed md:mt-5 md:text-[17px]">
+            {project.description}
+          </p>
+          <ul className="mt-4 flex flex-wrap gap-2">
+            {project.technologies.map((t) => (
+              <li key={t} style={{ borderColor: w.line, color: w.ink }} className="rounded-full border px-3 py-1 text-[12px] md:text-[13px]">
+                {t}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-5">
+            <SlideLink project={project} world={w} />
+          </div>
+        </div>
+        <div className="lg:col-span-7">
+          <div
+            style={{ borderColor: w.line, boxShadow: w.dark ? "0 40px 80px -40px rgba(0,0,0,0.8)" : "0 40px 80px -40px rgba(0,0,0,0.35)" }}
+            className="overflow-hidden rounded-[16px] border md:rounded-[24px]"
+          >
+            <Image
+              src={project.shot.src}
+              alt={project.shot.alt}
+              width={project.shot.width}
+              height={project.shot.height}
+              sizes="(max-width: 1024px) 100vw, 48rem"
+              className="h-auto max-h-[34svh] w-full object-cover object-top lg:max-h-[70svh]"
+            />
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+/**
+ * The project deck: pinned for one screen per project, and as the visitor scrolls each
+ * project slides in from the side in its own colours. A segmented bar along the bottom
+ * shows which slide is on screen and jumps to any of them. Reduced motion stacks the
+ * slides down the page instead.
+ */
+function ProjectDeck() {
   const ref = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "center center"] });
-  const scale = useTransform(scrollYProgress, [0, 1], [reduce ? 1 : 0.94, 1]);
+  const total = slides.length;
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
+  const x = useTransform(scrollYProgress, [0.05, 0.95], ["0vw", `-${(total - 1) * 100}vw`]);
+
+  if (reduce) {
+    return (
+      <div>
+        {slides.map((p, i) => (
+          <Slide key={p.title} project={p} index={i} total={total} />
+        ))}
+      </div>
+    );
+  }
+
+  const jump = (i: number) => {
+    const el = ref.current;
+    if (!el) return;
+    const top = el.getBoundingClientRect().top + window.scrollY;
+    const span = el.offsetHeight - window.innerHeight;
+    window.scrollTo({ top: top + span * (0.05 + (0.9 * i) / (total - 1)), behavior: "smooth" });
+  };
 
   return (
-    <div ref={ref} className="mx-auto mt-10 max-w-6xl px-5 sm:px-6 md:mt-14">
-      <motion.div style={{ scale }}>
-        <div className="card spotlight overflow-hidden rounded-[18px] md:rounded-[28px]">
-          <Image
-            src={shot.src}
-            alt={shot.alt}
-            width={shot.width}
-            height={shot.height}
-            sizes="(max-width: 1200px) 100vw, 72rem"
-            className="h-auto w-full"
-          />
-        </div>
-      </motion.div>
+    <div ref={ref} style={{ height: `${total * 100 + 40}vh` }} className="relative">
+      <div className="sticky top-0 h-[100svh] overflow-hidden">
+        <motion.div style={{ x }} className="flex h-full w-max">
+          {slides.map((p, i) => (
+            <Slide key={p.title} project={p} index={i} total={total} />
+          ))}
+        </motion.div>
+        <nav aria-label="Projects" className="absolute inset-x-0 bottom-5 z-10 mx-auto flex max-w-7xl gap-2 px-5 mix-blend-difference sm:px-8">
+          {slides.map((p, i) => (
+            <Segment key={p.title} index={i} total={total} progress={scrollYProgress} label={p.title} onClick={() => jump(i)} />
+          ))}
+        </nav>
+      </div>
     </div>
   );
 }
 
-function FeaturedRow({ project }: { project: ShowcaseProject }) {
+function Segment({
+  index,
+  total,
+  progress,
+  label,
+  onClick,
+}: {
+  index: number;
+  total: number;
+  progress: MotionValue<number>;
+  label: string;
+  onClick: () => void;
+}) {
+  // Each segment fills while its slide is the one on screen.
+  const step = 0.9 / (total - 1);
+  const center = 0.05 + step * index;
+  const fill = useTransform(progress, [center - step / 2, center + step / 2], [0, 1]);
   return (
-    <li className="border-t border-line py-12 md:py-16">
-      {/* The whole row is the hover target; the screenshot is the card that lifts and lights. */}
-      <MotionWrapper>
-        <div data-spotlight-zone className="grid gap-8 lg:grid-cols-12 lg:items-center lg:gap-12">
-          <div className="max-w-2xl lg:col-span-5">
-            {project.context && <p className="text-[15px] font-semibold text-accent">{project.context}</p>}
-            <h3 className="mt-2 font-display text-[clamp(1.75rem,3.6vw,2.5rem)] font-semibold leading-[1.05] tracking-[-0.03em] text-balance text-ink">
-              {project.title}
-            </h3>
-            <p className="mt-4 text-[17px] leading-relaxed text-muted">{project.description}</p>
-            <p className="mt-4 text-[13px] text-muted">{project.technologies.join(" · ")}</p>
-            <div className="mt-2">
-              <ProjectLink project={project} />
-            </div>
-          </div>
-          <div className="lg:col-span-7">
-            <div className="card spotlight overflow-hidden rounded-[16px] md:rounded-[24px]">
-              <Image
-                src={project.shot.src}
-                alt={project.shot.alt}
-                width={project.shot.width}
-                height={project.shot.height}
-                sizes="(max-width: 1024px) 100vw, 38rem"
-                className="h-auto w-full"
-              />
-            </div>
-          </div>
-        </div>
-      </MotionWrapper>
-    </li>
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={`Go to ${label}`}
+      className="group flex h-8 flex-1 items-end"
+    >
+      <span className="relative block h-[3px] w-full overflow-hidden rounded-full bg-white/30">
+        <motion.span style={{ scaleX: fill }} className="absolute inset-0 origin-left rounded-full bg-white" />
+      </span>
+    </button>
   );
 }
 
@@ -264,38 +365,9 @@ export default function Projects() {
         </SectionIntro>
       </div>
 
-      <article aria-labelledby="flagship-title" data-spotlight-zone>
-        <MotionWrapper className="mx-auto max-w-5xl px-5 sm:px-6">
-          <div className="grid gap-x-12 gap-y-5 lg:grid-cols-12 lg:items-end">
-            <div className="lg:col-span-7">
-              <p className="text-[15px] font-semibold text-accent">{flagship.context}</p>
-              <h3
-                id="flagship-title"
-                className="mt-2 font-display text-[clamp(2.5rem,7vw,4.75rem)] font-semibold leading-[1] tracking-[-0.035em] text-ink"
-              >
-                {flagship.title}
-              </h3>
-            </div>
-            <div className="max-w-2xl lg:col-span-5">
-              <p className="text-[17px] leading-relaxed text-muted">{flagship.description}</p>
-              <p className="mt-3 text-[13px] text-muted">{flagship.technologies.join(" · ")}</p>
-              <div className="mt-1">
-                <ProjectLink project={flagship} />
-              </div>
-            </div>
-          </div>
-        </MotionWrapper>
-
-        <FlagshipShot shot={flagship.shot} />
-      </article>
+      <ProjectDeck />
 
       <div className="mx-auto max-w-5xl px-5 sm:px-6">
-        <ol className="mt-16 md:mt-24">
-          {featured.map((project) => (
-            <FeaturedRow key={project.title} project={project} />
-          ))}
-        </ol>
-
         <MoreList />
       </div>
     </section>
