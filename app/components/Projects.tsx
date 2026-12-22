@@ -194,7 +194,7 @@ function Slide({
       {/* A soft pool of the project's own accent light behind the screenshot. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-[20vw] top-1/2 h-[90vh] w-[90vh] -translate-y-1/2 rounded-full opacity-40 blur-3xl"
+        className="pointer-events-none absolute -right-[20vw] top-1/2 h-[90vh] w-[90vh] -translate-y-1/2 rounded-full opacity-40"
         style={{ background: `radial-gradient(closest-side, ${w.accent}, transparent)` }}
       />
       <div className="relative mx-auto grid w-full max-w-7xl gap-6 px-5 pt-16 sm:px-8 lg:grid-cols-12 lg:items-center lg:gap-12 lg:pt-0">

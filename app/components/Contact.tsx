@@ -8,7 +8,7 @@ import SplitTitle from "./SplitTitle";
 import Magnetic from "./Magnetic";
 import Tilt from "./Tilt";
 
-const Orb3D = dynamic(() => import("./Orb3D"), { ssr: false, loading: () => null });
+const PhoneScene = dynamic(() => import("./Device3D").then((m) => m.PhoneScene), { ssr: false, loading: () => null });
 
 class WebGLBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -71,35 +71,38 @@ export default function Contact() {
 
   return (
     <section id="contact" aria-labelledby="contact-heading" className="relative overflow-hidden px-5 sm:px-6 pb-24 md:pb-36">
-      {/* Closing slide: a glass knot turns behind the last line of the page. */}
-      <div className="relative mx-auto flex min-h-[100svh] max-w-6xl flex-col items-center justify-center text-center">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+      {/* Closing slide: the last line of the page beside a phone where a client conversation plays out. */}
+      <div className="relative mx-auto grid min-h-[100svh] max-w-7xl items-center gap-6 py-20 lg:grid-cols-[1.25fr_1fr] lg:gap-10">
+        <div className="relative z-10 text-center lg:text-left">
+          <p className="text-base font-semibold text-accent md:text-lg">Contact</p>
+          <h2
+            id="contact-heading"
+            className="mt-3 font-display text-[clamp(3rem,8.5vw,7.5rem)] font-bold leading-[0.95] tracking-[-0.045em] text-balance text-ink"
+          >
+            <SplitTitle text="Let's build something." />
+          </h2>
+          <MotionWrapper delay={0.2} className="mt-6 max-w-xl lg:mx-0 mx-auto">
+            <p className="text-lg leading-relaxed text-muted md:text-xl">
+              Email is the fastest way to reach me. Tell me what you&apos;re building and when you need it.
+            </p>
+          </MotionWrapper>
+          <MotionWrapper delay={0.3} className="mt-9">
+            <Magnetic strength={0.35}>
+              <a
+                href={`mailto:${siteConfig.email}`}
+                className="press inline-flex min-h-16 max-w-full items-center rounded-full bg-accent px-9 text-[18px] font-semibold text-on-accent shadow-[0_20px_50px_-20px_var(--accent)] hover:opacity-90 [overflow-wrap:anywhere]"
+              >
+                {siteConfig.email}
+              </a>
+            </Magnetic>
+          </MotionWrapper>
+        </div>
+        <div aria-hidden="true" className="relative h-[52vh] min-h-[360px] lg:h-[78vh]">
+          <div className="pointer-events-none absolute inset-[10%] rounded-full bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--accent)_25%,transparent),transparent)]" />
           <WebGLBoundary>
-            <Orb3D />
+            <PhoneScene />
           </WebGLBoundary>
         </div>
-        <p className="relative text-base font-semibold text-accent md:text-lg">Contact</p>
-        <h2
-          id="contact-heading"
-          className="relative mt-3 font-display text-[clamp(3rem,11vw,9rem)] font-bold leading-[0.95] tracking-[-0.045em] text-balance text-ink"
-        >
-          <SplitTitle text="Let's build something." />
-        </h2>
-        <MotionWrapper delay={0.2} className="relative mt-6 max-w-2xl">
-          <p className="text-lg font-medium leading-relaxed text-ink md:text-xl">
-            Email is the fastest way to reach me. Tell me what you&apos;re building and when you need it.
-          </p>
-        </MotionWrapper>
-        <MotionWrapper delay={0.3} className="relative mt-10">
-          <Magnetic strength={0.35}>
-            <a
-              href={`mailto:${siteConfig.email}`}
-              className="press inline-flex min-h-16 max-w-full items-center rounded-full bg-accent px-9 text-[18px] font-semibold text-on-accent shadow-[0_20px_50px_-20px_var(--accent)] hover:opacity-90 [overflow-wrap:anywhere]"
-            >
-              {siteConfig.email}
-            </a>
-          </Magnetic>
-        </MotionWrapper>
       </div>
 
       <div className="mx-auto max-w-5xl">

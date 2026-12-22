@@ -11,145 +11,142 @@ class WebGLBoundary extends Component<{ children: ReactNode }, { failed: boolean
   static getDerivedStateFromError() {
     return { failed: true };
   }
-  // Without WebGL the glow stays and the text carries the hero on its own.
+  // Without WebGL the text carries the hero on its own.
   render() {
     return this.state.failed ? null : this.props.children;
   }
 }
 
-const Hero3D = dynamic(() => import("./Hero3D"), { ssr: false, loading: () => null });
+const LaptopScene = dynamic(() => import("./Device3D").then((m) => m.LaptopScene), { ssr: false, loading: () => null });
+
+const stats = [
+  { figure: "7", label: "projects shipped" },
+  { figure: "4", label: "competition results" },
+  { figure: "3.71", label: "GPA" },
+];
 
 /**
- * The hero is pinned for two screens and plays like the first slides of a keynote:
- * the name opens, then steps back while the glass scene grows to fill the screen,
- * and a second line takes over in the middle of the glow.
+ * The opening slide. The name and pitch sit on the left; a laptop on the right opens its lid
+ * and types out code. Scrolling pins the slide: the words slide away while the laptop turns
+ * to face you, moves to the centre and grows, like the first beats of a keynote.
  */
 export default function Hero() {
   const reduce = useReducedMotion();
   const ref = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
 
-  const titleScale = useTransform(scrollYProgress, [0, 0.4], [1, reduce ? 1 : 0.86]);
-  const titleOpacity = useTransform(scrollYProgress, [0, 0.32], [1, 0]);
-  const titleY = useTransform(scrollYProgress, [0, 0.4], [0, reduce ? 0 : -60]);
-
-  const sceneScale = useTransform(scrollYProgress, [0, 0.6], [1, reduce ? 1 : 1.7]);
-  const sceneY = useTransform(scrollYProgress, [0, 0.6], ["0%", reduce ? "0%" : "-28%"]);
-  const sceneOpacity = useTransform(scrollYProgress, [0.75, 1], [1, 0.25]);
-
-  const lineOpacity = useTransform(scrollYProgress, [0.38, 0.55, 0.85, 1], [0, 1, 1, 0]);
-  const lineScale = useTransform(scrollYProgress, [0.38, 0.6], [reduce ? 1 : 0.9, 1]);
-
-  const cueOpacity = useTransform(scrollYProgress, [0, 0.08], [1, 0]);
+  const textX = useTransform(scrollYProgress, [0, 0.5], [0, reduce ? 0 : -80]);
+  const textOpacity = useTransform(scrollYProgress, [0, 0.4], [1, 0]);
+  const captionOpacity = useTransform(scrollYProgress, [0.55, 0.75], [0, 1]);
+  const captionY = useTransform(scrollYProgress, [0.55, 0.75], [reduce ? 0 : 30, 0]);
+  const cueOpacity = useTransform(scrollYProgress, [0, 0.06], [1, 0]);
 
   const rise = (delay: number) => ({
-    initial: { opacity: 0, y: reduce ? 0 : 24 },
+    initial: { opacity: 0, y: reduce ? 0 : 28 },
     animate: { opacity: 1, y: 0 },
-    transition: reduce ? { duration: 0.2 } : { type: "spring" as const, bounce: 0, duration: 0.9, delay },
+    transition: reduce ? { duration: 0.2 } : { type: "spring" as const, bounce: 0, duration: 1, delay },
   });
 
+  const [first, ...rest] = siteConfig.name.split(" ");
+
   return (
-    <section id="home" ref={ref} aria-labelledby="hero-heading" className="relative h-[240vh]">
-      <div className="sticky top-0 flex h-[100svh] flex-col overflow-hidden px-5 sm:px-6">
-        {/* The glass scene sits behind the words and grows into a backdrop. */}
-        <motion.div
+    <section id="home" ref={ref} aria-labelledby="hero-heading" className="relative h-[200vh]">
+      <div className="sticky top-0 h-[100svh] overflow-hidden">
+        {/* A soft grid and an accent wash give the slide depth without any heavy effects. */}
+        <div
           aria-hidden="true"
-          style={{ scale: sceneScale, y: sceneY, opacity: sceneOpacity }}
-          className="pointer-events-none absolute inset-x-0 bottom-[-6vh] mx-auto h-[58vh] max-w-5xl md:h-[64vh]"
-        >
-          <div className="absolute inset-0 bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--accent)_22%,transparent),transparent)]" />
-          <motion.div
-            className="absolute inset-0 -mx-5 sm:mx-0"
-            style={{
-              maskImage: "radial-gradient(closest-side, black 70%, transparent)",
-              WebkitMaskImage: "radial-gradient(closest-side, black 70%, transparent)",
-            }}
-            initial={{ opacity: 0, scale: reduce ? 1 : 0.92 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={reduce ? { duration: 0.3 } : { type: "spring", bounce: 0, duration: 1.4, delay: 0.25 }}
-          >
-            <WebGLBoundary>
-              <Hero3D />
-            </WebGLBoundary>
-          </motion.div>
-        </motion.div>
+          className="pointer-events-none absolute inset-0 opacity-[0.5] [background-image:linear-gradient(var(--line)_1px,transparent_1px),linear-gradient(90deg,var(--line)_1px,transparent_1px)] [background-size:64px_64px] [mask-image:radial-gradient(ellipse_at_70%_45%,black,transparent_70%)]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute right-[-10%] top-[10%] h-[70vh] w-[70vh] rounded-full bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--accent)_28%,transparent),transparent)]"
+        />
 
-        <motion.div
-          style={{ scale: titleScale, opacity: titleOpacity, y: titleY }}
-          className="relative mx-auto mt-[18vh] max-w-5xl text-center md:mt-[20vh]"
-        >
-          <motion.p {...rise(0)} className="text-lg md:text-xl font-semibold text-accent">
-            {siteConfig.headline}
-          </motion.p>
-          <h1
-            id="hero-heading"
-            aria-label={`${siteConfig.name}.`}
-            style={{ perspective: 800 }}
-            className="mt-3 font-display font-bold tracking-[-0.035em] leading-[0.98] text-[clamp(3rem,10vw,7.5rem)] text-balance text-ink"
-          >
-            {siteConfig.name.split(" ").map((word, wi, all) => (
-              <span key={wi} aria-hidden="true" className="inline-block whitespace-nowrap">
-                {word.split("").map((ch, ci) => (
-                  <motion.span
-                    key={ci}
-                    className="inline-block origin-bottom"
-                    initial={{ opacity: 0, y: reduce ? 0 : "0.6em", rotateX: reduce ? 0 : -80 }}
-                    animate={{ opacity: 1, y: 0, rotateX: 0 }}
-                    transition={
-                      reduce
-                        ? { duration: 0.2 }
-                        : { type: "spring", bounce: 0.25, duration: 1, delay: 0.1 + (wi * 6 + ci) * 0.035 }
-                    }
-                  >
-                    {ch}
-                  </motion.span>
-                ))}
-                {wi < all.length - 1 ? "\u00a0" : <span className="text-accent">.</span>}
-              </span>
-            ))}
-          </h1>
-          <motion.p
-            {...rise(0.14)}
-            className="mx-auto mt-6 max-w-2xl text-xl md:text-2xl leading-snug text-muted text-balance"
-          >
-            I build web and mobile apps end to end, from the database schema to the screen people tap.
-          </motion.p>
-          <motion.div {...rise(0.22)} className="mt-9 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
-            <Magnetic>
-            <a
-              href="#projects"
-              className="press inline-flex min-h-12 items-center rounded-full bg-accent px-7 text-[17px] font-medium text-on-accent hover:opacity-90"
+        <div className="relative z-10 mx-auto grid h-full max-w-7xl content-start px-5 pt-24 sm:px-8 lg:grid-cols-2 lg:content-center lg:pt-0">
+          <motion.div style={{ x: textX, opacity: textOpacity }} className="relative z-10">
+            <motion.p
+              {...rise(0)}
+              className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/70 px-3.5 py-1.5 text-[13px] font-medium text-ink backdrop-blur"
             >
-              See my work
-            </a>
-            </Magnetic>
-            <a
-              href={`mailto:${siteConfig.email}`}
-              className="press inline-flex min-h-12 items-center text-[17px] font-medium text-accent hover:underline underline-offset-4"
-            >
-              Email me
-              <span aria-hidden="true" className="ml-1">
-                &rsaquo;
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#28c840] opacity-60 motion-reduce:animate-none" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#28c840]" />
               </span>
-            </a>
-          </motion.div>
-        </motion.div>
+              Open to work · {siteConfig.address.locality}, Indonesia
+            </motion.p>
 
-        {/* Second slide: one line in the middle of the glow. */}
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-5">
-          <motion.p
-            style={{ opacity: lineOpacity, scale: lineScale }}
-            className="max-w-4xl text-center font-display text-[clamp(2.2rem,6.5vw,5rem)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance text-ink"
-          >
-            From the schema <span className="text-muted">to the screen.</span>
-          </motion.p>
+            <h1
+              id="hero-heading"
+              className="mt-5 font-display font-bold leading-[0.92] tracking-[-0.045em] text-ink text-[clamp(3.2rem,8.5vw,7.25rem)]"
+            >
+              <motion.span {...rise(0.08)} className="block">
+                {first}
+              </motion.span>
+              <motion.span {...rise(0.16)} className="block text-muted">
+                {rest.join(" ")}
+                <span className="text-accent">.</span>
+              </motion.span>
+            </h1>
+
+            <motion.p {...rise(0.24)} className="mt-5 max-w-lg text-lg leading-snug text-muted md:text-xl">
+              {siteConfig.headline}. I build web and mobile apps end to end, from the database schema to the screen
+              people tap.
+            </motion.p>
+
+            <motion.div {...rise(0.32)} className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
+              <Magnetic>
+                <a
+                  href="#projects"
+                  className="press inline-flex min-h-12 items-center rounded-full bg-ink px-7 text-[17px] font-medium text-paper hover:opacity-90"
+                >
+                  See my work
+                </a>
+              </Magnetic>
+              <a
+                href={`mailto:${siteConfig.email}`}
+                className="press inline-flex min-h-12 items-center text-[17px] font-medium text-accent hover:underline underline-offset-4"
+              >
+                Email me
+                <span aria-hidden="true" className="ml-1">
+                  &rsaquo;
+                </span>
+              </a>
+            </motion.div>
+
+            <motion.ul {...rise(0.4)} className="mt-9 hidden gap-8 sm:flex">
+              {stats.map((s) => (
+                <li key={s.label}>
+                  <p className="font-display text-[28px] font-semibold leading-none tracking-[-0.03em] text-ink">{s.figure}</p>
+                  <p className="mt-1 text-[13px] text-muted">{s.label}</p>
+                </li>
+              ))}
+            </motion.ul>
+          </motion.div>
+
         </div>
 
+        {/* The laptop's canvas covers the whole slide, so it can travel to the centre without being cut off. */}
         <motion.div
           aria-hidden="true"
-          style={{ opacity: cueOpacity }}
-          className="absolute inset-x-0 bottom-6 flex justify-center"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: reduce ? 0.3 : 1.2, delay: 0.2 }}
+          className="pointer-events-none absolute inset-0 z-0"
         >
+          <WebGLBoundary>
+            <LaptopScene progress={scrollYProgress} />
+          </WebGLBoundary>
+        </motion.div>
+
+        {/* Second beat: once the laptop is centred, one line sits under it. */}
+        <motion.p
+          style={{ opacity: captionOpacity, y: captionY }}
+          className="pointer-events-none absolute inset-x-5 bottom-[9vh] text-center font-display text-[clamp(1.6rem,3.6vw,2.75rem)] font-semibold tracking-[-0.03em] text-ink"
+        >
+          From the schema <span className="text-muted">to the screen.</span>
+        </motion.p>
+
+        <motion.div aria-hidden="true" style={{ opacity: cueOpacity }} className="absolute inset-x-0 bottom-6 flex justify-center">
           <div className="flex h-10 w-6 justify-center rounded-full border-2 border-line pt-2">
             <motion.span
               className="block h-2 w-1 rounded-full bg-muted"

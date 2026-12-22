@@ -54,7 +54,6 @@ export default function SkillGlobe({ core, rest }: { core: string[]; rest: strin
         node.style.transform = `translate(-50%, -50%) translate3d(${x1 * R}px, ${y2 * R}px, 0) scale(${scale})`;
         node.style.opacity = String(0.18 + depth * 0.82);
         node.style.zIndex = String(Math.round(depth * 100));
-        node.style.filter = depth < 0.35 ? `blur(${(0.35 - depth) * 4}px)` : "none";
       });
     };
 
