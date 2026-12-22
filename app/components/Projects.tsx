@@ -3,7 +3,6 @@
 import Image from "next/image";
 import { useRef } from "react";
 import { motion, useMotionValue, useReducedMotion, useScroll, useTransform, type MotionValue } from "framer-motion";
-import MotionWrapper from "./MotionWrapper";
 import SectionIntro from "./SectionIntro";
 
 type Project = {
@@ -135,9 +134,13 @@ const worlds: Record<string, World> = {
   "Village Budget Monitoring System": { bg: "#f3efe4", ink: "#1f2a22", muted: "#5b6358", accent: "#2f7d4f", line: "rgba(31,42,34,0.16)", dark: false },
   CLINICALgo: { bg: "#e6f3f8", ink: "#0b2a3a", muted: "#4a6472", accent: "#0a7fa3", line: "rgba(11,42,58,0.16)", dark: false },
   SmartCal: { bg: "#1c1209", ink: "#fff4e8", muted: "#d3bfa8", accent: "#ff8a3d", line: "rgba(255,244,232,0.16)", dark: true },
+  "E-learning mobile app": { bg: "#fff8e6", ink: "#2a2109", muted: "#6b5d3a", accent: "#e0a100", line: "rgba(42,33,9,0.16)", dark: false },
+  "Ankrah Studios website v3.0": { bg: "#0b1a3d", ink: "#f2f6ff", muted: "#a9b8d9", accent: "#4d8dff", line: "rgba(255,255,255,0.16)", dark: true },
+  "DEW company profile": { bg: "#f2f5e8", ink: "#1f2a12", muted: "#5c6648", accent: "#6e9a1c", line: "rgba(31,42,18,0.16)", dark: false },
 };
 
-const slides: ShowcaseProject[] = [flagship, ...featured];
+type DeckProject = ShowcaseProject | SmallProject;
+const slides: DeckProject[] = [flagship, ...featured, ...more];
 
 function SlideLink({ project, world }: { project: Project; world: World }) {
   if (project.link) {
@@ -170,7 +173,7 @@ function Slide({
   total,
   progress,
 }: {
-  project: ShowcaseProject;
+  project: DeckProject;
   index: number;
   total: number;
   progress?: MotionValue<number>;
@@ -233,14 +236,27 @@ function Slide({
             style={{ rotateY: rotY, rotateX: rotX, scale: shotScale, borderColor: w.line, boxShadow: w.dark ? "0 40px 80px -40px rgba(0,0,0,0.8)" : "0 40px 80px -40px rgba(0,0,0,0.35)" }}
             className="overflow-hidden rounded-[16px] border md:rounded-[24px]"
           >
-            <Image
-              src={project.shot.src}
-              alt={project.shot.alt}
-              width={project.shot.width}
-              height={project.shot.height}
-              sizes="(max-width: 1024px) 100vw, 48rem"
-              className="h-auto max-h-[30svh] w-full object-cover object-top md:max-h-[62svh]"
-            />
+            {"shot" in project ? (
+              <Image
+                src={project.shot.src}
+                alt={project.shot.alt}
+                width={project.shot.width}
+                height={project.shot.height}
+                sizes="(max-width: 1024px) 100vw, 48rem"
+                className="h-auto max-h-[30svh] w-full object-cover object-top md:max-h-[62svh]"
+              />
+            ) : (
+              // Projects without a screenshot show their logo on a large tile.
+              <div className="relative flex aspect-[16/10] max-h-[30svh] w-full items-center justify-center bg-white md:max-h-[62svh]">
+                <Image
+                  src={project.logo}
+                  alt={`${project.title} logo`}
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 48rem"
+                  className={project.logoBleed ? "object-cover" : "object-contain p-[12%]"}
+                />
+              </div>
+            )}
           </motion.div>
         </div>
       </div>
@@ -328,62 +344,15 @@ function Segment({
   );
 }
 
-function MoreList() {
-  const reduceMotion = useReducedMotion();
-  return (
-    <MotionWrapper className="mt-16 md:mt-24">
-      <h3 className="font-display text-[clamp(1.6rem,3.4vw,2.5rem)] font-semibold tracking-[-0.03em] text-ink">
-        More projects.
-      </h3>
-      <ul className="mt-6 md:mt-8">
-        {more.map((project, i) => (
-          // On hover the row becomes a card: it takes the tile background and the spotlight,
-          // and the hairlines either side of it step aside. Tailwind applies hover only where
-          // a pointer can hover.
-          <motion.li
-            key={project.title}
-            initial={{ opacity: 0, x: reduceMotion ? 0 : -60 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, margin: "-40px" }}
-            transition={reduceMotion ? { duration: 0.2 } : { type: "spring", bounce: 0, duration: 0.9, delay: i * 0.08 }}
-            className="group border-t border-line transition-colors duration-200 hover:border-transparent [&:hover+li]:border-transparent"
-          >
-            <div className="spotlight -mx-4 grid grid-cols-[5rem_1fr] gap-x-4 gap-y-3 rounded-[20px] border border-transparent px-4 py-6 group-hover:border-[var(--card-line)] group-hover:bg-[var(--card)] sm:grid-cols-[7rem_1fr] sm:gap-x-6 md:grid-cols-[7rem_1fr_14rem] md:gap-x-8">
-              {/* The logo sits beside the project name, so it carries no alt text of its own. */}
-              <div className="relative aspect-[16/10] overflow-hidden rounded-[12px] border border-line bg-white sm:rounded-[14px]">
-                <Image
-                  src={project.logo}
-                  alt=""
-                  fill
-                  sizes="7rem"
-                  className={project.logoBleed ? "object-cover" : "object-contain p-1.5"}
-                />
-              </div>
-              <div className="min-w-0">
-                <h4 className="text-[19px] font-semibold leading-snug tracking-[-0.02em] text-ink">{project.title}</h4>
-                <p className="mt-1 text-[15px] leading-relaxed text-muted">{project.description}</p>
-              </div>
-              <div className="col-start-2 text-[13px] leading-relaxed text-muted md:col-start-auto">
-                <p>{project.technologies.join(" · ")}</p>
-                <p className="mt-1">{noLinkNote(project)}</p>
-              </div>
-            </div>
-          </motion.li>
-        ))}
-      </ul>
-    </MotionWrapper>
-  );
-}
-
 export default function Projects() {
   return (
-    <section id="projects" aria-labelledby="projects-heading" className="py-24 md:py-36">
+    <section id="projects" aria-labelledby="projects-heading" className="pt-24 md:pt-36">
       <div className="mx-auto max-w-5xl px-5 sm:px-6">
         <SectionIntro
           id="projects-heading"
           eyebrow="Work"
           align="left"
-          lede="Seven projects across web, mobile, and data, from hackathon builds to client sites."
+          lede="Seven projects across web, mobile, and data. Keep scrolling and each one slides in."
         >
           Things I&apos;ve built.
         </SectionIntro>
@@ -392,7 +361,6 @@ export default function Projects() {
       <ProjectDeck />
 
       <div className="mx-auto max-w-5xl px-5 sm:px-6">
-        <MoreList />
       </div>
     </section>
   );

@@ -9,6 +9,7 @@ import Footer from "./components/Footer";
 import SpotlightTracker from "./components/SpotlightTracker";
 import ScrollProgress from "./components/ScrollProgress";
 import HowIWork from "./components/HowIWork";
+import SideDeck from "./components/SideDeck";
 import Marquee from "./components/Marquee";
 import Cursor from "./components/Cursor";
 
@@ -26,8 +27,10 @@ export default function Home() {
         <Experience />
         <Marquee />
         <Projects />
-        <Skills />
-        <Contact />
+        <SideDeck>
+          <Skills />
+          <Contact />
+        </SideDeck>
       </main>
       <Footer />
     </>

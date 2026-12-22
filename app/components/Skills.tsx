@@ -43,7 +43,7 @@ export default function Skills() {
   const core = skillGroups.flatMap((g) => g.core);
   const rest = skillGroups.flatMap((g) => g.rest);
   return (
-    <section id="skills" aria-labelledby="skills-heading" className="overflow-hidden px-5 sm:px-6 py-16 md:py-24">
+    <section id="skills" aria-labelledby="skills-heading" className="overflow-hidden px-5 sm:px-6 py-16 md:py-24 lg:py-0">
       <div className="mx-auto max-w-6xl">
         <SectionIntro
           id="skills-heading"
@@ -55,7 +55,9 @@ export default function Skills() {
 
         <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
           <MotionWrapper>
-            <SkillGlobe core={core} rest={rest} />
+            <div className="mx-auto max-w-[min(560px,52svh)]">
+              <SkillGlobe core={core} rest={rest} />
+            </div>
           </MotionWrapper>
 
           <ul className="grid gap-4 sm:grid-cols-2">
