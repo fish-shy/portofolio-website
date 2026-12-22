@@ -52,7 +52,7 @@ export default function Footer() {
       <motion.p
         aria-hidden="true"
         style={{ y, opacity }}
-        className="mx-auto max-w-6xl select-none pb-2 text-center font-display text-[clamp(5rem,26vw,22rem)] font-bold leading-[0.8] tracking-[-0.06em] text-ink"
+        className="mx-auto max-w-6xl select-none pb-2 text-center font-display text-[clamp(4rem,18vw,14rem)] font-bold leading-[0.8] tracking-[-0.06em] text-ink"
       >
         Hafiz<span className="text-accent">.</span>
       </motion.p>

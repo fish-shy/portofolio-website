@@ -1,6 +1,5 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
 import MotionWrapper from "./MotionWrapper";
 import dynamic from "next/dynamic";
 import { Component, type ReactNode } from "react";
@@ -21,9 +20,6 @@ class WebGLBoundary extends Component<{ children: ReactNode }, { failed: boolean
 }
 import { siteConfig } from "../lib/site";
 
-const fieldClass =
-  "w-full min-h-12 rounded-xl border border-field-line bg-surface px-4 py-3 text-[17px] text-ink placeholder:text-muted transition-colors focus:outline-none focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2";
-
 const channels = [
   { label: "Phone", value: siteConfig.phone, href: `tel:${siteConfig.phone.replace(/-/g, "")}` },
   { label: "GitHub", value: "fish-shy", href: siteConfig.socials.github },
@@ -31,48 +27,10 @@ const channels = [
 ];
 
 export default function Contact() {
-  const [formData, setFormData] = useState({ name: "", email: "", subject: "", message: "" });
-  const [submitted, setSubmitted] = useState(false);
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-  };
-
-  // There is no backend: the form drafts an email in the visitor's own mail app.
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const subject = encodeURIComponent(formData.subject);
-    const body = encodeURIComponent(
-      `Hi Hafiz,\n\n${formData.message}\n\n${formData.name} (${formData.email})`
-    );
-    window.location.href = `mailto:${siteConfig.email}?subject=${subject}&body=${body}`;
-    setSubmitted(true);
-  };
-
-  const field = (id: "name" | "email" | "subject", label: string, type: string, placeholder: string, autoComplete?: string) => (
-    <div>
-      <label htmlFor={id} className="mb-2 block text-[15px] font-medium text-ink">
-        {label}
-      </label>
-      <input
-        type={type}
-        id={id}
-        name={id}
-        autoComplete={autoComplete}
-        value={formData[id]}
-        onChange={handleChange}
-        required
-        className={fieldClass}
-        placeholder={placeholder}
-      />
-    </div>
-  );
-
   return (
-    <section id="contact" aria-labelledby="contact-heading" className="relative overflow-hidden px-5 sm:px-6 pb-24 md:pb-36">
+    <section id="contact" aria-labelledby="contact-heading" className="relative overflow-hidden px-5 sm:px-6 pb-16 md:pb-20">
       {/* Closing slide: the last line of the page beside a phone where a client conversation plays out. */}
-      <div className="relative mx-auto grid min-h-[100svh] max-w-7xl items-center gap-6 py-20 lg:grid-cols-[1.25fr_1fr] lg:gap-10">
+      <div className="relative mx-auto grid max-w-7xl items-center gap-6 py-12 md:py-16 lg:grid-cols-[1.25fr_1fr] lg:gap-10">
         <div className="relative z-10 text-center lg:text-left">
           <p className="text-base font-semibold text-accent md:text-lg">Contact</p>
           <h2
@@ -97,7 +55,7 @@ export default function Contact() {
             </Magnetic>
           </MotionWrapper>
         </div>
-        <div aria-hidden="true" className="relative h-[52vh] min-h-[360px] lg:h-[78vh]">
+        <div aria-hidden="true" className="relative h-[44vh] min-h-[320px] lg:h-[64vh]">
           <div className="pointer-events-none absolute inset-[10%] rounded-full bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--accent)_25%,transparent),transparent)]" />
           <WebGLBoundary>
             <PhoneScene />
@@ -130,46 +88,6 @@ export default function Contact() {
           })}
         </ul>
 
-        <MotionWrapper className="mx-auto mt-14 max-w-3xl">
-          <div className="card spotlight rounded-[28px] p-6 sm:p-10">
-            <h3 className="text-[24px] font-semibold tracking-[-0.02em] text-ink">Or write it here.</h3>
-            <p className="mt-1 text-[15px] text-muted">
-              This opens a draft in your own email app. Nothing is stored on this site.
-            </p>
-            <form onSubmit={handleSubmit} className="mt-8 space-y-5">
-              <div className="grid gap-5 sm:grid-cols-2">
-                {field("name", "Name", "text", "Your name", "name")}
-                {field("email", "Email", "email", "email@example.com", "email")}
-              </div>
-              {field("subject", "Subject", "text", "What the project is")}
-              <div>
-                <label htmlFor="message" className="mb-2 block text-[15px] font-medium text-ink">
-                  Message
-                </label>
-                <textarea
-                  id="message"
-                  name="message"
-                  value={formData.message}
-                  onChange={handleChange}
-                  required
-                  rows={5}
-                  className={`${fieldClass} resize-y`}
-                  placeholder="Scope, timeline, and anything I should know"
-                />
-              </div>
-              <button
-                type="submit"
-                className="press inline-flex min-h-12 items-center rounded-full bg-ink px-7 text-[17px] font-medium text-paper hover:opacity-90"
-              >
-                Draft this email
-              </button>
-              <p role="status" className="min-h-[1.25rem] text-[15px] text-ink">
-                {submitted &&
-                  `Your email app should now have a draft ready to send. If nothing opened, write to ${siteConfig.email} directly.`}
-              </p>
-            </form>
-          </div>
-        </MotionWrapper>
       </div>
     </section>
   );

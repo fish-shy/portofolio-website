@@ -43,7 +43,7 @@ export default function Skills() {
   const core = skillGroups.flatMap((g) => g.core);
   const rest = skillGroups.flatMap((g) => g.rest);
   return (
-    <section id="skills" aria-labelledby="skills-heading" className="overflow-hidden px-5 sm:px-6 py-24 md:py-36">
+    <section id="skills" aria-labelledby="skills-heading" className="overflow-hidden px-5 sm:px-6 py-16 md:py-24">
       <div className="mx-auto max-w-6xl">
         <SectionIntro
           id="skills-heading"

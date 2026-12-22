@@ -197,8 +197,8 @@ function Slide({
         className="pointer-events-none absolute -right-[20vw] top-1/2 h-[90vh] w-[90vh] -translate-y-1/2 rounded-full opacity-40"
         style={{ background: `radial-gradient(closest-side, ${w.accent}, transparent)` }}
       />
-      <div className="relative mx-auto grid w-full max-w-7xl gap-6 px-5 pt-16 sm:px-8 lg:grid-cols-12 lg:items-center lg:gap-12 lg:pt-0">
-        <motion.div style={{ x: textX }} className="lg:col-span-5">
+      <div className="relative mx-auto grid w-full max-w-7xl gap-5 px-5 pt-16 pb-14 sm:px-8 md:grid-cols-12 md:items-center md:gap-8 md:pt-0 md:pb-0 lg:gap-12">
+        <motion.div style={{ x: textX }} className="md:col-span-5">
           <p style={{ color: w.muted }} className="text-[13px] font-semibold tabular-nums">
             {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
           </p>
@@ -209,12 +209,12 @@ function Slide({
           )}
           <h3
             id={`slide-${index}`}
-            className="mt-2 font-display text-[clamp(2.1rem,5.4vw,4.5rem)] font-bold leading-[0.98] tracking-[-0.035em] text-balance"
+            className="mt-2 font-display text-[clamp(2rem,min(5vw,7svh),4.5rem)] font-bold leading-[0.98] tracking-[-0.035em] text-balance"
           >
             {project.title}
             <span style={{ color: w.accent }}>.</span>
           </h3>
-          <p style={{ color: w.muted }} className="mt-4 max-w-xl text-[15px] leading-relaxed md:mt-5 md:text-[17px]">
+          <p style={{ color: w.muted }} className="mt-4 max-w-xl text-[15px] leading-relaxed md:mt-5 lg:text-[17px]">
             {project.description}
           </p>
           <ul className="mt-4 flex flex-wrap gap-2">
@@ -228,7 +228,7 @@ function Slide({
             <SlideLink project={project} world={w} />
           </div>
         </motion.div>
-        <div className="lg:col-span-7" style={{ perspective: 1400 }}>
+        <div className="md:col-span-7" style={{ perspective: 1400 }}>
           <motion.div
             style={{ rotateY: rotY, rotateX: rotX, scale: shotScale, borderColor: w.line, boxShadow: w.dark ? "0 40px 80px -40px rgba(0,0,0,0.8)" : "0 40px 80px -40px rgba(0,0,0,0.35)" }}
             className="overflow-hidden rounded-[16px] border md:rounded-[24px]"
@@ -239,7 +239,7 @@ function Slide({
               width={project.shot.width}
               height={project.shot.height}
               sizes="(max-width: 1024px) 100vw, 48rem"
-              className="h-auto max-h-[34svh] w-full object-cover object-top lg:max-h-[70svh]"
+              className="h-auto max-h-[30svh] w-full object-cover object-top md:max-h-[62svh]"
             />
           </motion.div>
         </div>

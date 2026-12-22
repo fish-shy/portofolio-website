@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { Component, useRef, type ReactNode } from "react";
-import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "framer-motion";
 import { siteConfig } from "../lib/site";
 import Magnetic from "./Magnetic";
 
@@ -18,6 +18,49 @@ class WebGLBoundary extends Component<{ children: ReactNode }, { failed: boolean
 }
 
 const LaptopScene = dynamic(() => import("./Device3D").then((m) => m.LaptopScene), { ssr: false, loading: () => null });
+
+const floaters = [
+  { label: "Next.js", x: "14%", y: "22%", mobile: true },
+  { label: "Prisma + PostgreSQL", x: "8%", y: "52%", mobile: false },
+  { label: "Node.js API", x: "18%", y: "72%", mobile: true },
+  { label: "Flutter", x: "80%", y: "18%", mobile: true },
+  { label: "Tailwind CSS", x: "84%", y: "34%", mobile: false },
+  { label: "Responsive UI", x: "88%", y: "74%", mobile: false },
+];
+
+function Floater({
+  label,
+  x,
+  y,
+  mobile,
+  index,
+  progress,
+}: {
+  label: string;
+  x: string;
+  y: string;
+  mobile: boolean;
+  index: number;
+  progress: MotionValue<number>;
+}) {
+  const reduce = useReducedMotion();
+  const start = 0.5 + index * 0.03;
+  const opacity = useTransform(progress, [start, start + 0.12], [0, 1]);
+  const scale = useTransform(progress, [start, start + 0.12], [reduce ? 1 : 0.6, 1]);
+  const drift = useTransform(progress, [0.5, 1], [reduce ? 0 : 30, reduce ? 0 : -30 * (index % 2 ? 1 : -1)]);
+  return (
+    <motion.span
+      aria-hidden="true"
+      style={{ left: x, top: y, opacity, scale, y: drift }}
+      className={`pointer-events-none absolute z-10 -translate-x-1/2 items-center gap-2 rounded-full border border-line bg-surface/90 px-4 py-2 text-[14px] font-medium text-ink shadow-[0_12px_30px_-14px_rgba(0,0,0,0.35)] backdrop-blur ${
+        mobile ? "inline-flex" : "hidden md:inline-flex"
+      }`}
+    >
+      <span className="h-2 w-2 rounded-full bg-accent" />
+      {label}
+    </motion.span>
+  );
+}
 
 const stats = [
   { figure: "7", label: "projects shipped" },
@@ -143,8 +186,13 @@ export default function Hero() {
           style={{ opacity: captionOpacity, y: captionY }}
           className="pointer-events-none absolute inset-x-5 bottom-[9vh] text-center font-display text-[clamp(1.6rem,3.6vw,2.75rem)] font-semibold tracking-[-0.03em] text-ink"
         >
-          From the schema <span className="text-muted">to the screen.</span>
+          Web and mobile, <span className="text-muted">built end to end.</span>
         </motion.p>
+
+        {/* Tools float in around the devices once they reach the centre, so the slide never feels empty. */}
+        {floaters.map((f, i) => (
+          <Floater key={f.label} {...f} index={i} progress={scrollYProgress} />
+        ))}
 
         <motion.div aria-hidden="true" style={{ opacity: cueOpacity }} className="absolute inset-x-0 bottom-6 flex justify-center">
           <div className="flex h-10 w-6 justify-center rounded-full border-2 border-line pt-2">

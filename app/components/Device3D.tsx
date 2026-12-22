@@ -5,6 +5,7 @@ import { Environment, Lightformer, RoundedBox } from "@react-three/drei";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type { MotionValue } from "framer-motion";
 import * as THREE from "three";
+import { PHONE_H, PHONE_W, drawApi, drawApp, drawChat, drawSchema } from "./PhoneScreens";
 
 /*
  * Light 3D devices built from simple shapes, with a live screen drawn to a 2D canvas.
@@ -133,104 +134,32 @@ function useCodeScreen(still: boolean) {
   return { texture, tick };
 }
 
-/** A chat screen for the phone: a client's message to Hafiz types itself and is answered. */
-function usePhoneScreen(still: boolean) {
+/** A phone screen canvas that a draw function repaints every `every` seconds. */
+function useScreen(draw: (ctx: CanvasRenderingContext2D, t: number) => void, every: number, still: boolean) {
   const { canvas, texture } = useMemo(() => {
     const canvas = document.createElement("canvas");
-    canvas.width = 480;
-    canvas.height = 1000;
+    canvas.width = PHONE_W;
+    canvas.height = PHONE_H;
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 4;
     return { canvas, texture };
   }, []);
-  const step = useRef(still ? 999 : 0);
-  const last = useRef(0);
-
-  const bubbles: { me: boolean; text: string[] }[] = [
-    { me: false, text: ["Hi Hafiz! We need a web", "app and a mobile app."] },
-    { me: true, text: ["Sounds great. What's", "the timeline?"] },
-    { me: false, text: ["Launch in 8 weeks.", "Can you build both?"] },
-    { me: true, text: ["Yes. Schema to screen.", "Let's talk this week."] },
-  ];
-
-  const draw = (shown: number) => {
-    const ctx = canvas.getContext("2d")!;
-    const g = ctx.createLinearGradient(0, 0, 0, canvas.height);
-    g.addColorStop(0, "#f5f7fb");
-    g.addColorStop(1, "#e9eef7");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = "#1d1d1f";
-    ctx.font = "600 26px system-ui, sans-serif";
-    ctx.fillText("9:41", 40, 64);
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 96, canvas.width, 96);
-    ctx.fillStyle = "#0066cc";
-    ctx.beginPath();
-    ctx.arc(70, 144, 26, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#fff";
-    ctx.font = "700 26px system-ui, sans-serif";
-    ctx.fillText("h", 61, 153);
-    ctx.fillStyle = "#1d1d1f";
-    ctx.font = "600 26px system-ui, sans-serif";
-    ctx.fillText("Hafiz", 112, 140);
-    ctx.fillStyle = "#28a745";
-    ctx.font = "20px system-ui, sans-serif";
-    ctx.fillText("● online", 112, 168);
-
-    let y = 240;
-    bubbles.slice(0, shown).forEach((b) => {
-      const h = 40 + b.text.length * 34;
-      const w = 330;
-      const x = b.me ? canvas.width - w - 28 : 28;
-      ctx.fillStyle = b.me ? "#0066cc" : "#ffffff";
-      ctx.beginPath();
-      ctx.roundRect(x, y, w, h, 26);
-      ctx.fill();
-      ctx.fillStyle = b.me ? "#ffffff" : "#1d1d1f";
-      ctx.font = "26px system-ui, sans-serif";
-      b.text.forEach((line, i) => ctx.fillText(line, x + 24, y + 44 + i * 34));
-      y += h + 22;
-    });
-    if (shown < bubbles.length) {
-      // Typing dots for the next message.
-      const me = bubbles[shown].me;
-      const x = me ? canvas.width - 120 : 28;
-      ctx.fillStyle = me ? "#0066cc" : "#ffffff";
-      ctx.beginPath();
-      ctx.roundRect(x, y, 92, 56, 28);
-      ctx.fill();
-      ctx.fillStyle = me ? "#ffffff" : "#8e8e93";
-      for (let i = 0; i < 3; i++) {
-        ctx.beginPath();
-        ctx.arc(x + 26 + i * 20, y + 28, 6, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, canvas.height - 110, canvas.width, 110);
-    ctx.strokeStyle = "#d2d2d7";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(28, canvas.height - 88, canvas.width - 56, 60, 30);
-    ctx.stroke();
-    ctx.fillStyle = "#8e8e93";
-    ctx.font = "24px system-ui, sans-serif";
-    ctx.fillText("Message", 56, canvas.height - 49);
+  const last = useRef(-1);
+  const drawRef = useRef(draw);
+  drawRef.current = draw;
+  const paint = (t: number) => {
+    drawRef.current(canvas.getContext("2d")!, t);
     texture.needsUpdate = true;
   };
-
   useEffect(() => {
-    draw(still ? bubbles.length : 0);
+    paint(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [still]);
-
-  const tick = (t: number) => {
-    if (still || t - last.current < 1.3) return;
+  }, []);
+  const tick = (t: number, force = false) => {
+    if (!force && (still || t - last.current < every)) return;
     last.current = t;
-    step.current = (step.current + 1) % (bubbles.length + 3);
-    draw(Math.min(step.current, bubbles.length));
+    paint(t);
   };
   return { texture, tick };
 }
@@ -372,33 +301,12 @@ function Laptop({ still, progress }: { still: boolean; progress?: MotionValue<nu
   );
 }
 
-function Phone({ still }: { still: boolean }) {
-  const root = useRef<THREE.Group>(null);
-  const pointer = useRef({ x: 0, y: 0 });
-  const { texture, tick } = usePhoneScreen(still);
-  const shadow = useShadowTexture();
+type PhoneMode = "chat" | "app" | "steps";
 
-  useEffect(() => {
-    const onMove = (e: PointerEvent) => {
-      pointer.current.x = (e.clientX / window.innerWidth) * 2 - 1;
-      pointer.current.y = (e.clientY / window.innerHeight) * 2 - 1;
-    };
-    window.addEventListener("pointermove", onMove);
-    return () => window.removeEventListener("pointermove", onMove);
-  }, []);
-
-  useFrame((state, delta) => {
-    tick(state.clock.elapsedTime);
-    if (!root.current || still) return;
-    const t = state.clock.elapsedTime;
-    root.current.rotation.y = THREE.MathUtils.damp(root.current.rotation.y, -0.35 + pointer.current.x * 0.35, 3, delta);
-    root.current.rotation.x = THREE.MathUtils.damp(root.current.rotation.x, 0.08 + pointer.current.y * 0.15, 3, delta);
-    root.current.rotation.z = Math.sin(t * 0.6) * 0.04;
-    root.current.position.y = Math.sin(t * 0.9) * 0.08;
-  });
-
+/** The phone's body and screen. Where it sits is up to the caller. */
+function PhoneBody({ texture }: { texture: THREE.Texture }) {
   return (
-    <group ref={root} rotation={[0.08, -0.35, 0]}>
+    <>
       <RoundedBox args={[1.5, 3.05, 0.16]} radius={0.2} smoothness={6}>
         <meshStandardMaterial color="#2b2d33" metalness={0.8} roughness={0.3} />
       </RoundedBox>
@@ -414,10 +322,103 @@ function Phone({ still }: { still: boolean }) {
         <planeGeometry args={[0.38, 0.1]} />
         <meshBasicMaterial color="#000" />
       </mesh>
+    </>
+  );
+}
+
+function usePointer() {
+  const pointer = useRef({ x: 0, y: 0 });
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      pointer.current.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.current.y = (e.clientY / window.innerHeight) * 2 - 1;
+    };
+    window.addEventListener("pointermove", onMove);
+    return () => window.removeEventListener("pointermove", onMove);
+  }, []);
+  return pointer;
+}
+
+/**
+ * A floating phone. In "steps" mode the screen follows the scroll: data model, then API,
+ * then the finished app, and the phone turns a little at each step.
+ */
+function Phone({ still, mode, progress }: { still: boolean; mode: PhoneMode; progress?: MotionValue<number> }) {
+  const root = useRef<THREE.Group>(null);
+  const pointer = usePointer();
+  const shadow = useShadowTexture();
+  const chatStep = useRef(still ? 4 : 0);
+  const stepRef = useRef(0);
+
+  const draw = (ctx: CanvasRenderingContext2D, t: number) => {
+    if (mode === "chat") drawChat(ctx, chatStep.current);
+    else if (mode === "app") drawApp(ctx, t);
+    else [drawSchema, drawApi, drawApp][stepRef.current](ctx, t);
+  };
+  const { texture, tick } = useScreen(draw, mode === "chat" ? 1.3 : 0.06, still);
+
+  useFrame((state, delta) => {
+    const t = state.clock.elapsedTime;
+    if (mode === "chat" && !still && t > 0.5) {
+      // Advance the chat once per redraw interval.
+      const next = Math.floor(t / 1.3) % 7;
+      if (next !== chatStep.current) chatStep.current = next;
+    }
+    let force = false;
+    if (mode === "steps") {
+      const p = progress?.get() ?? 0;
+      const step = p < 0.36 ? 0 : p < 0.68 ? 1 : 2;
+      if (step !== stepRef.current) {
+        stepRef.current = step;
+        force = true;
+      }
+    }
+    tick(t, force);
+    if (!root.current || still) return;
+    const turn = mode === "steps" ? [-0.4, 0.35, -0.15][stepRef.current] : -0.35;
+    root.current.rotation.y = THREE.MathUtils.damp(root.current.rotation.y, turn + pointer.current.x * 0.3, 3, delta);
+    root.current.rotation.x = THREE.MathUtils.damp(root.current.rotation.x, 0.08 + pointer.current.y * 0.15, 3, delta);
+    root.current.rotation.z = Math.sin(t * 0.6) * 0.04;
+    root.current.position.y = Math.sin(t * 0.9) * 0.08;
+  });
+
+  return (
+    <group ref={root} rotation={[0.08, -0.35, 0]}>
+      <PhoneBody texture={texture} />
       <mesh position={[0, -1.9, -0.4]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[2.4, 1.2]} />
         <meshBasicMaterial map={shadow} transparent depthWrite={false} />
       </mesh>
+    </group>
+  );
+}
+
+/**
+ * The phone that joins the laptop in the hero. It slides in from the right once the laptop
+ * has turned to face the visitor, and stands in front of the laptop's right corner.
+ */
+function HeroPhone({ still, progress }: { still: boolean; progress?: MotionValue<number> }) {
+  const root = useRef<THREE.Group>(null);
+  const { viewport } = useThree();
+  const { texture, tick } = useScreen((ctx, t) => drawApp(ctx, t), 0.06, still);
+  useFrame((state, delta) => {
+    tick(state.clock.elapsedTime);
+    if (!root.current) return;
+    const p = progress?.get() ?? 0;
+    const k = THREE.MathUtils.clamp((p - 0.4) / 0.35, 0, 1);
+    const big = Math.min(1.45, (viewport.width * 0.72) / 3.4, (viewport.height * 0.62) / 3.2);
+    const wide = viewport.aspect > 1.1;
+    const endX = wide ? big * 2.05 : big * 1.1;
+    const x = THREE.MathUtils.lerp(viewport.width * 0.7, endX, k);
+    root.current.position.x = THREE.MathUtils.damp(root.current.position.x, x, 5, delta);
+    root.current.position.y = -0.45 + (still ? 0 : Math.sin(state.clock.elapsedTime * 0.9) * 0.05);
+    root.current.rotation.y = THREE.MathUtils.damp(root.current.rotation.y, THREE.MathUtils.lerp(-1.2, -0.45, k), 4, delta);
+    root.current.scale.setScalar(big * 0.52);
+    root.current.visible = k > 0.001;
+  });
+  return (
+    <group ref={root} position={[viewport.width, -0.55, 1]} rotation={[0.05, -1.2, 0.04]}>
+      <PhoneBody texture={texture} />
     </group>
   );
 }
@@ -458,15 +459,16 @@ export function LaptopScene({ progress }: { progress?: MotionValue<number> }) {
   return (
     <Stage camera={[0, 1.4, 8]} still={still}>
       <Laptop still={still} progress={progress} />
+      <HeroPhone still={still} progress={progress} />
     </Stage>
   );
 }
 
-export function PhoneScene() {
+export function PhoneScene({ mode = "chat", progress }: { mode?: PhoneMode; progress?: MotionValue<number> }) {
   const still = usePrefersReducedMotion();
   return (
     <Stage camera={[0, 0, 6]} still={still}>
-      <Phone still={still} />
+      <Phone still={still} mode={mode} progress={progress} />
     </Stage>
   );
 }
