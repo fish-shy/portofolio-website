@@ -2,7 +2,23 @@
 
 import { useState, type FormEvent } from "react";
 import MotionWrapper from "./MotionWrapper";
-import SectionIntro from "./SectionIntro";
+import dynamic from "next/dynamic";
+import { Component, type ReactNode } from "react";
+import SplitTitle from "./SplitTitle";
+import Magnetic from "./Magnetic";
+import Tilt from "./Tilt";
+
+const Orb3D = dynamic(() => import("./Orb3D"), { ssr: false, loading: () => null });
+
+class WebGLBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 import { siteConfig } from "../lib/site";
 
 const fieldClass =
@@ -54,43 +70,62 @@ export default function Contact() {
   );
 
   return (
-    <section id="contact" aria-labelledby="contact-heading" className="px-5 sm:px-6 py-24 md:py-36">
-      <div className="mx-auto max-w-5xl">
-        <SectionIntro
+    <section id="contact" aria-labelledby="contact-heading" className="relative overflow-hidden px-5 sm:px-6 pb-24 md:pb-36">
+      {/* Closing slide: a glass knot turns behind the last line of the page. */}
+      <div className="relative mx-auto flex min-h-[100svh] max-w-6xl flex-col items-center justify-center text-center">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+          <WebGLBoundary>
+            <Orb3D />
+          </WebGLBoundary>
+        </div>
+        <p className="relative text-base font-semibold text-accent md:text-lg">Contact</p>
+        <h2
           id="contact-heading"
-          eyebrow="Contact"
-          lede="Email is the fastest way to reach me. Tell me what you're building and when you need it."
+          className="relative mt-3 font-display text-[clamp(3rem,11vw,9rem)] font-bold leading-[0.95] tracking-[-0.045em] text-balance text-ink"
         >
-          Have a project in mind?
-        </SectionIntro>
-
-        <MotionWrapper className="flex flex-col items-center gap-6">
-          <a
-            href={`mailto:${siteConfig.email}`}
-            className="press inline-flex min-h-14 max-w-full items-center rounded-full bg-accent px-8 text-[17px] font-medium text-on-accent hover:opacity-90 [overflow-wrap:anywhere]"
-          >
-            {siteConfig.email}
-          </a>
-          <ul className="grid w-full max-w-3xl gap-3 sm:grid-cols-3">
-            {channels.map((channel) => {
-              const external = channel.href.startsWith("http");
-              return (
-                <li key={channel.label}>
-                  <a
-                    href={channel.href}
-                    target={external ? "_blank" : undefined}
-                    rel={external ? "me noopener noreferrer" : undefined}
-                    className="card spotlight press flex min-h-16 flex-col justify-center rounded-2xl px-5 py-3 text-center"
-                  >
-                    <span className="text-[13px] text-muted">{channel.label}</span>
-                    <span className="text-[17px] font-medium text-ink">{channel.value}</span>
-                    {external && <span className="sr-only"> (opens in a new tab)</span>}
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
+          <SplitTitle text="Let's build something." />
+        </h2>
+        <MotionWrapper delay={0.2} className="relative mt-6 max-w-2xl">
+          <p className="text-lg font-medium leading-relaxed text-ink md:text-xl">
+            Email is the fastest way to reach me. Tell me what you&apos;re building and when you need it.
+          </p>
         </MotionWrapper>
+        <MotionWrapper delay={0.3} className="relative mt-10">
+          <Magnetic strength={0.35}>
+            <a
+              href={`mailto:${siteConfig.email}`}
+              className="press inline-flex min-h-16 max-w-full items-center rounded-full bg-accent px-9 text-[18px] font-semibold text-on-accent shadow-[0_20px_50px_-20px_var(--accent)] hover:opacity-90 [overflow-wrap:anywhere]"
+            >
+              {siteConfig.email}
+            </a>
+          </Magnetic>
+        </MotionWrapper>
+      </div>
+
+      <div className="mx-auto max-w-5xl">
+        <ul className="mx-auto grid w-full max-w-3xl gap-3 sm:grid-cols-3">
+          {channels.map((channel, i) => {
+            const external = channel.href.startsWith("http");
+            return (
+              <li key={channel.label}>
+                <MotionWrapper delay={i * 0.06}>
+                  <Tilt max={12}>
+                    <a
+                      href={channel.href}
+                      target={external ? "_blank" : undefined}
+                      rel={external ? "me noopener noreferrer" : undefined}
+                      className="card spotlight press flex min-h-20 flex-col justify-center rounded-2xl px-5 py-4 text-center"
+                    >
+                      <span className="text-[13px] text-muted">{channel.label}</span>
+                      <span className="text-[17px] font-medium text-ink">{channel.value}</span>
+                      {external && <span className="sr-only"> (opens in a new tab)</span>}
+                    </a>
+                  </Tilt>
+                </MotionWrapper>
+              </li>
+            );
+          })}
+        </ul>
 
         <MotionWrapper className="mx-auto mt-14 max-w-3xl">
           <div className="card spotlight rounded-[28px] p-6 sm:p-10">

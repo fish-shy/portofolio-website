@@ -1,5 +1,7 @@
 import MotionWrapper from "./MotionWrapper";
 import SectionIntro from "./SectionIntro";
+import SkillGlobe from "./SkillGlobe";
+import Tilt from "./Tilt";
 
 type SkillGroup = {
   title: string;
@@ -38,41 +40,46 @@ const skillGroups: SkillGroup[] = [
 ];
 
 export default function Skills() {
+  const core = skillGroups.flatMap((g) => g.core);
+  const rest = skillGroups.flatMap((g) => g.rest);
   return (
-    <section id="skills" aria-labelledby="skills-heading" className="px-5 sm:px-6 py-24 md:py-36">
-      <div className="mx-auto max-w-5xl">
+    <section id="skills" aria-labelledby="skills-heading" className="overflow-hidden px-5 sm:px-6 py-24 md:py-36">
+      <div className="mx-auto max-w-6xl">
         <SectionIntro
           id="skills-heading"
           eyebrow="Stack"
-          lede="Grouped by the part of the product they build. Filled ones are what I reach for first."
+          lede="Drag the globe to spin it. Filled ones are what I reach for first."
         >
           The tools I work with.
         </SectionIntro>
 
-        <ul className="grid gap-5 md:grid-cols-2">
-          {skillGroups.map((group, i) => (
-            <li key={group.title}>
-              <MotionWrapper delay={(i % 2) * 0.06} className="h-full">
-                <div className="card spotlight h-full rounded-[28px] p-7 md:p-9">
-                  <h3 className="text-[24px] font-semibold tracking-[-0.02em] text-ink">{group.title}</h3>
-                  <p className="mt-1 text-[17px] text-muted">{group.blurb}</p>
-                  <ul className="mt-6 flex flex-wrap gap-2">
-                    {group.core.map((s) => (
-                      <li key={s} className="rounded-full bg-ink px-3.5 py-1.5 text-[14px] font-medium text-paper">
-                        {s}
-                      </li>
-                    ))}
-                    {group.rest.map((s) => (
-                      <li key={s} className="rounded-full border border-line bg-surface px-3.5 py-1.5 text-[14px] text-ink">
-                        {s}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </MotionWrapper>
-            </li>
-          ))}
-        </ul>
+        <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
+          <MotionWrapper>
+            <SkillGlobe core={core} rest={rest} />
+          </MotionWrapper>
+
+          <ul className="grid gap-4 sm:grid-cols-2">
+            {skillGroups.map((group, i) => (
+              <li key={group.title}>
+                <MotionWrapper delay={i * 0.07} className="h-full">
+                  <Tilt className="h-full" max={8}>
+                    <div className="card spotlight h-full rounded-[24px] p-6">
+                      <p className="font-display text-[13px] font-semibold tabular-nums text-accent">
+                        {String(i + 1).padStart(2, "0")}
+                      </p>
+                      <h3 className="mt-1 text-[21px] font-semibold tracking-[-0.02em] text-ink">{group.title}</h3>
+                      <p className="mt-1 text-[15px] leading-snug text-muted">{group.blurb}</p>
+                      <p className="mt-4 text-[14px] leading-relaxed text-ink">
+                        <span className="font-semibold">{group.core.join(", ")}</span>
+                        {group.rest.length > 0 && <span className="text-muted">, {group.rest.join(", ")}</span>}
+                      </p>
+                    </div>
+                  </Tilt>
+                </MotionWrapper>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   );

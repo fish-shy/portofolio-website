@@ -6,7 +6,7 @@ import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "
 import * as THREE from "three";
 import { useTheme } from "./ThemeProvider";
 
-function usePrefersReducedMotion() {
+export function usePrefersReducedMotion() {
   const [reduced, setReduced] = useState(false);
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -46,7 +46,7 @@ function Rig({ children, still }: { children: ReactNode; still: boolean }) {
 }
 
 /** A radial falloff drawn once to a canvas, shared by every glow. */
-function useGlowTexture() {
+export function useGlowTexture() {
   return useMemo(() => {
     const size = 256;
     const canvas = document.createElement("canvas");
@@ -65,7 +65,7 @@ function useGlowTexture() {
 }
 
 /** Soft coloured light behind the glass; the glass bends it, which is what makes it read as glass. */
-function Glow({
+export function Glow({
   color,
   position,
   size,
@@ -97,7 +97,7 @@ function Glow({
 
 /* Transmission renders what's behind the glass into a buffer; it has to be
    told the page colour, or empty space behind the glass shows up black. */
-function Glass({ thickness = 0.6, page }: { thickness?: number; page: THREE.Color }) {
+export function Glass({ thickness = 0.6, page }: { thickness?: number; page: THREE.Color }) {
   return (
     <MeshTransmissionMaterial
       samples={6}

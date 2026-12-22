@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { Component, useRef, type ReactNode } from "react";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { siteConfig } from "../lib/site";
+import Magnetic from "./Magnetic";
 
 class WebGLBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -80,13 +81,33 @@ export default function Hero() {
           <motion.p {...rise(0)} className="text-lg md:text-xl font-semibold text-accent">
             {siteConfig.headline}
           </motion.p>
-          <motion.h1
-            {...rise(0.06)}
+          <h1
             id="hero-heading"
+            aria-label={`${siteConfig.name}.`}
+            style={{ perspective: 800 }}
             className="mt-3 font-display font-bold tracking-[-0.035em] leading-[0.98] text-[clamp(3rem,10vw,7.5rem)] text-balance text-ink"
           >
-            Hafiz Nazwa Nugraha<span className="text-accent">.</span>
-          </motion.h1>
+            {siteConfig.name.split(" ").map((word, wi, all) => (
+              <span key={wi} aria-hidden="true" className="inline-block whitespace-nowrap">
+                {word.split("").map((ch, ci) => (
+                  <motion.span
+                    key={ci}
+                    className="inline-block origin-bottom"
+                    initial={{ opacity: 0, y: reduce ? 0 : "0.6em", rotateX: reduce ? 0 : -80 }}
+                    animate={{ opacity: 1, y: 0, rotateX: 0 }}
+                    transition={
+                      reduce
+                        ? { duration: 0.2 }
+                        : { type: "spring", bounce: 0.25, duration: 1, delay: 0.1 + (wi * 6 + ci) * 0.035 }
+                    }
+                  >
+                    {ch}
+                  </motion.span>
+                ))}
+                {wi < all.length - 1 ? "\u00a0" : <span className="text-accent">.</span>}
+              </span>
+            ))}
+          </h1>
           <motion.p
             {...rise(0.14)}
             className="mx-auto mt-6 max-w-2xl text-xl md:text-2xl leading-snug text-muted text-balance"
@@ -94,12 +115,14 @@ export default function Hero() {
             I build web and mobile apps end to end, from the database schema to the screen people tap.
           </motion.p>
           <motion.div {...rise(0.22)} className="mt-9 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
+            <Magnetic>
             <a
               href="#projects"
               className="press inline-flex min-h-12 items-center rounded-full bg-accent px-7 text-[17px] font-medium text-on-accent hover:opacity-90"
             >
               See my work
             </a>
+            </Magnetic>
             <a
               href={`mailto:${siteConfig.email}`}
               className="press inline-flex min-h-12 items-center text-[17px] font-medium text-accent hover:underline underline-offset-4"

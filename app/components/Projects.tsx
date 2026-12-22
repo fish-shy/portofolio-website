@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRef } from "react";
-import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "framer-motion";
+import { motion, useMotionValue, useReducedMotion, useScroll, useTransform, type MotionValue } from "framer-motion";
 import MotionWrapper from "./MotionWrapper";
 import SectionIntro from "./SectionIntro";
 
@@ -164,8 +164,27 @@ function SlideLink({ project, world }: { project: Project; world: World }) {
   );
 }
 
-function Slide({ project, index, total }: { project: ShowcaseProject; index: number; total: number }) {
+function Slide({
+  project,
+  index,
+  total,
+  progress,
+}: {
+  project: ShowcaseProject;
+  index: number;
+  total: number;
+  progress?: MotionValue<number>;
+}) {
   const w = worlds[project.title];
+  // While a slide travels across the screen its screenshot turns in 3D and settles flat in the middle.
+  const step = 0.9 / Math.max(total - 1, 1);
+  const c = 0.05 + step * index;
+  const fallback = useMotionValue(c);
+  const p = progress ?? fallback;
+  const rotY = useTransform(p, [c - step, c, c + step], [-28, 0, 22]);
+  const rotX = useTransform(p, [c - step, c, c + step], [8, 0, -6]);
+  const shotScale = useTransform(p, [c - step, c, c + step], [0.82, 1, 0.86]);
+  const textX = useTransform(p, [c - step, c, c + step], [120, 0, -80]);
   return (
     <article
       aria-labelledby={`slide-${index}`}
@@ -179,7 +198,7 @@ function Slide({ project, index, total }: { project: ShowcaseProject; index: num
         style={{ background: `radial-gradient(closest-side, ${w.accent}, transparent)` }}
       />
       <div className="relative mx-auto grid w-full max-w-7xl gap-6 px-5 pt-16 sm:px-8 lg:grid-cols-12 lg:items-center lg:gap-12 lg:pt-0">
-        <div className="lg:col-span-5">
+        <motion.div style={{ x: textX }} className="lg:col-span-5">
           <p style={{ color: w.muted }} className="text-[13px] font-semibold tabular-nums">
             {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
           </p>
@@ -208,10 +227,10 @@ function Slide({ project, index, total }: { project: ShowcaseProject; index: num
           <div className="mt-5">
             <SlideLink project={project} world={w} />
           </div>
-        </div>
-        <div className="lg:col-span-7">
-          <div
-            style={{ borderColor: w.line, boxShadow: w.dark ? "0 40px 80px -40px rgba(0,0,0,0.8)" : "0 40px 80px -40px rgba(0,0,0,0.35)" }}
+        </motion.div>
+        <div className="lg:col-span-7" style={{ perspective: 1400 }}>
+          <motion.div
+            style={{ rotateY: rotY, rotateX: rotX, scale: shotScale, borderColor: w.line, boxShadow: w.dark ? "0 40px 80px -40px rgba(0,0,0,0.8)" : "0 40px 80px -40px rgba(0,0,0,0.35)" }}
             className="overflow-hidden rounded-[16px] border md:rounded-[24px]"
           >
             <Image
@@ -222,7 +241,7 @@ function Slide({ project, index, total }: { project: ShowcaseProject; index: num
               sizes="(max-width: 1024px) 100vw, 48rem"
               className="h-auto max-h-[34svh] w-full object-cover object-top lg:max-h-[70svh]"
             />
-          </div>
+          </motion.div>
         </div>
       </div>
     </article>
@@ -265,7 +284,7 @@ function ProjectDeck() {
       <div className="sticky top-0 h-[100svh] overflow-hidden">
         <motion.div style={{ x }} className="flex h-full w-max">
           {slides.map((p, i) => (
-            <Slide key={p.title} project={p} index={i} total={total} />
+            <Slide key={p.title} project={p} index={i} total={total} progress={scrollYProgress} />
           ))}
         </motion.div>
         <nav aria-label="Projects" className="absolute inset-x-0 bottom-5 z-10 mx-auto flex max-w-7xl gap-2 px-5 mix-blend-difference sm:px-8">
@@ -310,18 +329,23 @@ function Segment({
 }
 
 function MoreList() {
+  const reduceMotion = useReducedMotion();
   return (
     <MotionWrapper className="mt-16 md:mt-24">
       <h3 className="font-display text-[clamp(1.6rem,3.4vw,2.5rem)] font-semibold tracking-[-0.03em] text-ink">
         More projects.
       </h3>
       <ul className="mt-6 md:mt-8">
-        {more.map((project) => (
+        {more.map((project, i) => (
           // On hover the row becomes a card: it takes the tile background and the spotlight,
           // and the hairlines either side of it step aside. Tailwind applies hover only where
           // a pointer can hover.
-          <li
+          <motion.li
             key={project.title}
+            initial={{ opacity: 0, x: reduceMotion ? 0 : -60 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true, margin: "-40px" }}
+            transition={reduceMotion ? { duration: 0.2 } : { type: "spring", bounce: 0, duration: 0.9, delay: i * 0.08 }}
             className="group border-t border-line transition-colors duration-200 hover:border-transparent [&:hover+li]:border-transparent"
           >
             <div className="spotlight -mx-4 grid grid-cols-[5rem_1fr] gap-x-4 gap-y-3 rounded-[20px] border border-transparent px-4 py-6 group-hover:border-[var(--card-line)] group-hover:bg-[var(--card)] sm:grid-cols-[7rem_1fr] sm:gap-x-6 md:grid-cols-[7rem_1fr_14rem] md:gap-x-8">
@@ -344,7 +368,7 @@ function MoreList() {
                 <p className="mt-1">{noLinkNote(project)}</p>
               </div>
             </div>
-          </li>
+          </motion.li>
         ))}
       </ul>
     </MotionWrapper>

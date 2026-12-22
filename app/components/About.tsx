@@ -3,6 +3,7 @@ import SectionIntro from "./SectionIntro";
 import { siteConfig } from "../lib/site";
 import PortraitReveal from "./PortraitReveal";
 import CountUp from "./CountUp";
+import Tilt from "./Tilt";
 
 // Every figure comes from the CV or from the Work section on this page.
 const facts = [
@@ -44,12 +45,14 @@ export default function About() {
           {facts.map((fact, i) => (
             <li key={fact.label}>
               <MotionWrapper delay={i * 0.05} className="h-full">
+                <Tilt className="h-full" max={12}>
                 <div className="card spotlight h-full rounded-[24px] p-6">
                   <p className="font-display text-[44px] font-semibold leading-none tracking-[-0.03em] text-ink">
                     <CountUp value={fact.figure} />
                   </p>
                   <p className="mt-3 text-[15px] leading-snug text-muted">{fact.label}</p>
                 </div>
+                </Tilt>
               </MotionWrapper>
             </li>
           ))}

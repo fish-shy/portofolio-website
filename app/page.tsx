@@ -9,11 +9,14 @@ import Footer from "./components/Footer";
 import SpotlightTracker from "./components/SpotlightTracker";
 import ScrollProgress from "./components/ScrollProgress";
 import ScrollStatement from "./components/ScrollStatement";
+import Marquee from "./components/Marquee";
+import Cursor from "./components/Cursor";
 
 export default function Home() {
   return (
     <>
       <ScrollProgress />
+      <Cursor />
       <SpotlightTracker />
       <Header />
       <main>
@@ -25,6 +28,7 @@ export default function Home() {
         />
         <About />
         <Experience />
+        <Marquee />
         <ScrollStatement
           text="Seven projects. Two podiums. One person writing both the backend and the screen."
           highlight={["Seven", "Two", "One"]}
