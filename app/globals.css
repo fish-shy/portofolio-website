@@ -64,7 +64,8 @@ body {
   color: var(--ink);
   font-family: var(--font-sans);
   font-optical-sizing: auto;
-  overflow-x: hidden;
+  /* clip, not hidden: hidden would turn body into a scroll box and break the pinned sections. */
+  overflow-x: clip;
   /* Ease the switch between light and dark instead of flashing. */
   transition: background-color 300ms ease, color 300ms ease;
 }

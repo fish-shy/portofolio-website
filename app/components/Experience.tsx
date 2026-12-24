@@ -1,8 +1,10 @@
-import type { ReactNode } from "react";
-import MotionWrapper from "./MotionWrapper";
+"use client";
+
+import { useRef } from "react";
+import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import SectionIntro from "./SectionIntro";
 
-// Mirrors the CV (public/cv/Hafiz_Nazwa_Nugraha_CV.pdf): same entries, dates and order.
+// Mirrors the CV (public/cv/Hafiz_Nazwa_Nugraha_CV.pdf): same entries and dates, shown as one timeline.
 const work = [
   {
     org: "PT. Ruang Algo Multimatics",
@@ -65,31 +67,27 @@ const training = [
   },
 ];
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <MotionWrapper>
-      <div className="card spotlight rounded-[28px] px-6 py-2 md:px-10 md:py-4">
-        <h3 className="pt-6 text-[13px] font-semibold text-muted">{title}</h3>
-        {children}
-      </div>
-    </MotionWrapper>
-  );
+type Entry = { kind: "Work" | "Achievement" | "Training"; title: string; sub?: string; when: string; place?: string; body: string[]; sort: number };
+
+// One timeline, newest first. The sort key is the entry's latest month as YYYYMM.
+const entries: Entry[] = [
+  ...work.map((w) => ({ kind: "Work" as const, title: w.org, sub: w.role, when: w.period, place: w.place, body: w.points, sort: 0 })),
+  ...achievements.map((a) => ({ kind: "Achievement" as const, title: a.title, when: a.date, body: [a.detail], sort: 0 })),
+  ...training.map((t) => ({ kind: "Training" as const, title: t.title, when: t.date, body: [t.detail], sort: 0 })),
+].map((e) => ({ ...e, sort: latest(e.when) }));
+entries.sort((x, y) => y.sort - x.sort);
+
+function latest(when: string) {
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const found = [...when.matchAll(/([A-Z][a-z]{2}) (\d{4})/g)].map((m) => Number(m[2]) * 100 + months.indexOf(m[1]) + 1);
+  return Math.max(...found);
 }
 
-function Row({ title, sub, side, children }: { title: string; sub?: string; side: ReactNode; children: ReactNode }) {
-  return (
-    <li className="border-b border-line py-6 last:border-b-0">
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-8">
-        <div>
-          <p className="text-[21px] font-semibold tracking-[-0.02em] text-ink">{title}</p>
-          {sub && <p className="text-[17px] text-muted">{sub}</p>}
-        </div>
-        <div className="shrink-0 text-[15px] text-muted sm:text-right">{side}</div>
-      </div>
-      {children}
-    </li>
-  );
-}
+const tone: Record<Entry["kind"], string> = {
+  Work: "bg-accent text-on-accent",
+  Achievement: "bg-ink text-paper",
+  Training: "border border-line text-ink",
+};
 
 export default function Experience() {
   return (
@@ -117,60 +115,74 @@ export default function Experience() {
           Where I&apos;ve put the work in.
         </SectionIntro>
 
-        <div className="space-y-5">
-          <Group title="Work experience">
-            <ol>
-              {work.map((job) => (
-                <Row
-                  key={job.org}
-                  title={job.org}
-                  sub={job.role}
-                  side={
-                    <>
-                      <p className="text-ink">{job.period}</p>
-                      <p>{job.place}</p>
-                    </>
-                  }
-                >
-                  <ul className="mt-4 space-y-2 text-[17px] leading-relaxed text-muted">
-                    {job.points.map((p) => (
-                      <li key={p} className="flex gap-3">
-                        <span className="mt-[0.7em] h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
-                        {p}
-                      </li>
-                    ))}
-                  </ul>
-                </Row>
-              ))}
-            </ol>
-          </Group>
-
-          <div className="grid gap-5 lg:grid-cols-5">
-            <div className="lg:col-span-3">
-              <Group title="Achievements">
-                <ol>
-                  {achievements.map((a) => (
-                    <Row key={a.title} title={a.title} side={<p className="text-ink">{a.date}</p>}>
-                      <p className="mt-2 text-[15px] leading-relaxed text-muted">{a.detail}</p>
-                    </Row>
-                  ))}
-                </ol>
-              </Group>
-            </div>
-            <div className="lg:col-span-2">
-              <Group title="Certifications & training">
-                <ol>
-                  {training.map((t) => (
-                    <Row key={t.title} title={t.title} side={<p className="text-ink">{t.date}</p>}>
-                      <p className="mt-2 text-[15px] leading-relaxed text-muted">{t.detail}</p>
-                    </Row>
-                  ))}
-                </ol>
-              </Group>
-            </div>
-          </div>
-        </div>
+        <Timeline />
       </div>
     </section>
+  );
+}
+
+/** The spine draws itself as the visitor scrolls, and each entry flips up into place in 3D. */
+function Timeline() {
+  const ref = useRef<HTMLOListElement>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 75%", "end 60%"] });
+  const scaleY = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
+
+  return (
+    <ol ref={ref} className="relative">
+      <div aria-hidden="true" className="absolute bottom-0 left-[11px] top-0 w-px bg-line md:left-1/2" />
+      <motion.div
+        aria-hidden="true"
+        style={{ scaleY: reduce ? 1 : scaleY }}
+        className="absolute bottom-0 left-[11px] top-0 w-[2px] -translate-x-[0.5px] origin-top bg-accent md:left-1/2"
+      />
+      {entries.map((e, i) => {
+        const right = i % 2 === 1;
+        return (
+          <li key={e.title} className="relative grid pb-10 pl-10 md:grid-cols-2 md:gap-16 md:pl-0 md:pb-14">
+            <motion.span
+              aria-hidden="true"
+              initial={{ scale: reduce ? 1 : 0 }}
+              whileInView={{ scale: 1 }}
+              viewport={{ once: true, margin: "-30% 0px" }}
+              transition={{ type: "spring", stiffness: 400, damping: 20 }}
+              className="absolute left-[4px] top-7 h-4 w-4 rounded-full border-[3px] border-paper bg-accent shadow-[0_0_0_4px_color-mix(in_srgb,var(--accent)_25%,transparent)] md:left-1/2 md:-ml-2"
+            />
+            <div className={right ? "md:col-start-2" : "md:col-start-1 md:text-right"} style={{ perspective: 1000 }}>
+              <motion.div
+                initial={reduce ? { opacity: 0 } : { opacity: 0, rotateX: -35, rotateY: right ? -18 : 18, y: 60 }}
+                whileInView={{ opacity: 1, rotateX: 0, rotateY: 0, y: 0 }}
+                viewport={{ once: true, margin: "-80px" }}
+                transition={reduce ? { duration: 0.2 } : { type: "spring", bounce: 0, duration: 1 }}
+                style={{ transformOrigin: right ? "left center" : "right center" }}
+              >
+                <div className="card spotlight rounded-[24px] p-6 text-left md:p-7">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${tone[e.kind]}`}>{e.kind}</span>
+                    <span className="text-[14px] text-muted">{e.when}</span>
+                  </div>
+                  <h3 className="mt-3 text-[20px] font-semibold leading-snug tracking-[-0.02em] text-ink md:text-[22px]">{e.title}</h3>
+                  {(e.sub || e.place) && (
+                    <p className="mt-0.5 text-[15px] text-muted">{[e.sub, e.place].filter(Boolean).join(" · ")}</p>
+                  )}
+                  {e.body.length > 1 ? (
+                    <ul className="mt-3 space-y-1.5 text-[15px] leading-relaxed text-muted">
+                      {e.body.map((p) => (
+                        <li key={p} className="flex gap-2.5">
+                          <span className="mt-[0.65em] h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
+                          {p}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-3 text-[15px] leading-relaxed text-muted">{e.body[0]}</p>
+                  )}
+                </div>
+              </motion.div>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

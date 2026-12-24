@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import MotionWrapper from "./MotionWrapper";
+import SplitTitle from "./SplitTitle";
 
 interface SectionIntroProps {
   id: string;
@@ -19,7 +20,7 @@ export default function SectionIntro({ id, eyebrow, children, lede, align = "cen
         id={id}
         className="mt-2 font-display font-semibold tracking-[-0.03em] leading-[1.05] text-[clamp(2.1rem,5.2vw,3.75rem)] text-balance text-ink"
       >
-        {children}
+        {typeof children === "string" ? <SplitTitle text={children} /> : children}
       </h2>
       {lede && (
         <p className={`mt-5 text-lg md:text-xl leading-relaxed text-muted ${centered ? "mx-auto max-w-2xl" : "max-w-2xl"}`}>

@@ -1,7 +1,9 @@
-import Image from "next/image";
 import MotionWrapper from "./MotionWrapper";
 import SectionIntro from "./SectionIntro";
 import { siteConfig } from "../lib/site";
+import PortraitReveal from "./PortraitReveal";
+import CountUp from "./CountUp";
+import Tilt from "./Tilt";
 
 // Every figure comes from the CV or from the Work section on this page.
 const facts = [
@@ -20,17 +22,7 @@ export default function About() {
         </SectionIntro>
 
         <div className="grid items-center gap-10 md:grid-cols-2 md:gap-14">
-          <MotionWrapper>
-            <div className="relative mx-auto aspect-[4/5] w-full max-w-sm overflow-hidden rounded-[28px] bg-tile">
-              <Image
-                src="/assets/images/hafiz.jpg"
-                alt="Portrait of Hafiz Nazwa Nugraha"
-                fill
-                sizes="(max-width: 768px) 24rem, 28rem"
-                className="object-cover object-top"
-              />
-            </div>
-          </MotionWrapper>
+          <PortraitReveal />
 
           <MotionWrapper delay={0.08} className="space-y-5 text-[19px] leading-relaxed text-muted">
             <p>
@@ -53,12 +45,14 @@ export default function About() {
           {facts.map((fact, i) => (
             <li key={fact.label}>
               <MotionWrapper delay={i * 0.05} className="h-full">
+                <Tilt className="h-full" max={12}>
                 <div className="card spotlight h-full rounded-[24px] p-6">
                   <p className="font-display text-[44px] font-semibold leading-none tracking-[-0.03em] text-ink">
-                    {fact.figure}
+                    <CountUp value={fact.figure} />
                   </p>
                   <p className="mt-3 text-[15px] leading-snug text-muted">{fact.label}</p>
                 </div>
+                </Tilt>
               </MotionWrapper>
             </li>
           ))}
